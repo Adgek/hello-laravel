@@ -1,0 +1,37 @@
+# Bump revs with `pre-commit autoupdate` when setting up a new repo.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1 # `pre-commit autoupdate` wants to downgrade this to v8.30.0; keep v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+  - repo: local
+    hooks:
+      - id: pint
+        name: pint (format)
+        entry: vendor/bin/pint
+        language: system
+        types: [php]
+      - id: larastan
+        name: larastan (static analysis)
+        entry: vendor/bin/phpstan analyse --memory-limit=1G
+        language: system
+        types: [php]
+        pass_filenames: false
+  # From templates/pre-commit/bash.yaml: this repo ships scripts/deploy.sh.
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+      - id: shellcheck
+  - repo: https://github.com/scop/pre-commit-shfmt
+    rev: v3.15.0-1
+    hooks:
+      - id: shfmt
+        args: [-i, "2", -w]

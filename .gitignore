@@ -1,0 +1,66 @@
+/.phpunit.cache
+/node_modules
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log
+/auth.json
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+/.agents
+/.amp
+/.claude
+/.codex
+/.cursor
+/.factory
+/.grok
+/.junie
+/.kiro
+/.pi
+/.mcp.json
+/boost.json
+/opencode.json
+/opencode.jsonc
+
+# --- base (ai-workflow-skills/project-setup) ---
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+deploy.local.env
+
+# Logs / local data
+*.log
+*.sqlite
+*.db
+
+# --- laravel (most of this is already in Laravel's generated .gitignore) ---
+/vendor/
+/node_modules/
+/public/build/
+/public/hot
+/storage/*.key
+/storage/pail
+/bootstrap/cache/*.php
+.phpunit.result.cache
+/coverage/
