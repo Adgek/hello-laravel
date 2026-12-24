@@ -1,0 +1,33 @@
+# Local development and tests. The server's compose file is separate (see README, Deploy).
+#   docker compose -f compose.dev.yml up -d
+# Reads DB_* from .env, the same file Laravel reads.
+name: hello-laravel-dev
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:?copy .env.example to .env first}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env first}
+    ports:
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    configs:
+      # Runs once, when the volume is new.
+      - source: testing-db
+        target: /docker-entrypoint-initdb.d/testing-db.sql
+    healthcheck:
+      # Over TCP on purpose: MySQL's temporary first-boot server only listens on the socket.
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h 127.0.0.1 -uroot -e 'SELECT 1'"]
+      interval: 2s
+      timeout: 5s
+      retries: 45
+
+configs:
+  testing-db:
+    content: |
+      CREATE DATABASE IF NOT EXISTS `${DB_DATABASE}_testing`;
+
+volumes:
+  db-data:
