@@ -24,6 +24,23 @@ services:
       timeout: 5s
       retries: 45
 
+  # docker compose -f compose.dev.yml run --rm test php artisan test --coverage
+  test:
+    profiles: [test]
+    build:
+      context: .
+      target: test
+    # Rebuild on every run (cached, so quick), or it would test old code.
+    pull_policy: build
+    environment:
+      # Only the address: never set DB_DATABASE here, it would override phpunit.xml's
+      # _testing database and the suite would wipe your local data.
+      DB_HOST: db
+      DB_PORT: 3306
+    depends_on:
+      db:
+        condition: service_healthy
+
 configs:
   testing-db:
     content: |
