@@ -5,7 +5,7 @@
 setup() {
   W="$BATS_TEST_TMPDIR"
   export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-  mkdir -p "$W/bin" "$W/srv/stacks/app"
+  mkdir -p "$W/bin" "$W/srv/docker/app"
   echo 0 >"$W/curl_exit"
 
   # Fake server: "ssh host cmd" runs cmd locally with HOME pointed at $W/srv.
@@ -35,7 +35,7 @@ FAKE
   cat >deploy.local.env <<ENV
 DEPLOY_SSH=fakehost
 DEPLOY_APP_DIR=apps/app
-DEPLOY_STACK_DIR=stacks/app
+DEPLOY_STACK_DIR=docker/app
 DEPLOY_REF=main
 DEPLOY_HEALTH_URL=http://fakehost/up
 DEPLOY_BACKUP_CMD="echo dump"
@@ -52,15 +52,15 @@ server_sha() { git -C "$W/srv/apps/app" rev-parse HEAD; }
   [[ $output == *"migrated"* ]]
   [ "$(server_sha)" = "$(git rev-parse origin/main)" ]
   grep -q "compose up -d --build" "$W/docker.log"
-  [ "$(gzip -dc "$W"/srv/stacks/app/backups/*.sql.gz)" = "dump" ]
-  grep -q " main ok$" "$W/srv/stacks/app/DEPLOYS.log"
+  [ "$(gzip -dc "$W"/srv/docker/app/backups/*.sql.gz)" = "dump" ]
+  grep -q " main ok$" "$W/srv/docker/app/DEPLOYS.log"
 }
 
 @test "works with empty optional commands" {
   sed -i.bak -e 's/^DEPLOY_BACKUP_CMD=.*/DEPLOY_BACKUP_CMD=/' -e 's/^DEPLOY_POST_CMD=.*/DEPLOY_POST_CMD=/' deploy.local.env
   run scripts/deploy.sh
   [ "$status" -eq 0 ]
-  [ -z "$(ls "$W/srv/stacks/app/backups")" ]
+  [ -z "$(ls "$W/srv/docker/app/backups")" ]
 }
 
 @test "commands that read stdin don't swallow the rest of the remote script" {
@@ -71,7 +71,7 @@ server_sha() { git -C "$W/srv/apps/app" rev-parse HEAD; }
   [ "$status" -eq 0 ]
   grep -q "compose up -d --build" "$W/docker.log"
   [[ $output == *"migrated"* ]]
-  [ "$(gzip -dc "$W"/srv/stacks/app/backups/*.sql.gz)" = "dump" ]
+  [ "$(gzip -dc "$W"/srv/docker/app/backups/*.sql.gz)" = "dump" ]
 }
 
 @test "starts the database, without recreating it, before the backup" {
@@ -89,7 +89,7 @@ server_sha() { git -C "$W/srv/apps/app" rev-parse HEAD; }
   run scripts/deploy.sh
   [ "$status" -eq 1 ]
   [ ! -f "$W/docker.log" ]
-  grep -q " main FAILED$" "$W/srv/stacks/app/DEPLOYS.log"
+  grep -q " main FAILED$" "$W/srv/docker/app/DEPLOYS.log"
 }
 
 @test "a failing post command exits 1 and logs FAILED" {
@@ -97,7 +97,7 @@ server_sha() { git -C "$W/srv/apps/app" rev-parse HEAD; }
   run scripts/deploy.sh
   [ "$status" -eq 1 ]
   [[ $output == *"Roll back"* ]]
-  grep -q " main FAILED$" "$W/srv/stacks/app/DEPLOYS.log"
+  grep -q " main FAILED$" "$W/srv/docker/app/DEPLOYS.log"
 }
 
 @test "refuses a commit that is not pushed to origin" {
@@ -130,7 +130,7 @@ server_sha() { git -C "$W/srv/apps/app" rev-parse HEAD; }
   run scripts/deploy.sh
   [ "$status" -eq 1 ]
   [[ $output == *"Roll back"* ]]
-  grep -q " main FAILED$" "$W/srv/stacks/app/DEPLOYS.log"
+  grep -q " main FAILED$" "$W/srv/docker/app/DEPLOYS.log"
 }
 
 @test "fails clearly without deploy.local.env" {

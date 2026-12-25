@@ -4,42 +4,39 @@ A Laravel 13 + Livewire app whose home page says "Hello, world". It is a
 demo project for the ai-workflow-skills conventions (see `AGENTS.md`).
 
 ## Run
-Requirements: PHP 8.3+, Composer 2, Node 22+ and npm.
+Requirements: PHP 8.4, Composer 2, Node 24 with npm, and Docker.
 
 ```bash
-composer setup              # install deps, create .env + SQLite DB, migrate, build assets
-php artisan serve           # http://127.0.0.1:8000 shows "Hello, world"
+cp .env.example .env                               # change DB_PORT if 3306 is taken
+docker compose -f compose.dev.yml up -d --wait     # MySQL
+composer setup                                     # install deps, app key, migrate, build assets
+php artisan serve                                  # http://127.0.0.1:8000 shows "Hello, world"
 ```
 
 `composer run dev` starts the server, queue worker, log tail and Vite together.
+`docker compose -f compose.dev.yml down` stops MySQL and keeps its data.
 
 ## Test
 ```bash
-php artisan test            # Pest suite (in-memory SQLite)
+php artisan test            # Pest suite, against MySQL (hello_laravel_testing)
+docker compose -f compose.dev.yml run --rm test php artisan test --coverage
+npx bats tests/deploy.bats  # the deploy script, offline
 pre-commit install          # once per clone
 pre-commit run --all-files  # gitleaks, whitespace, Pint, Larastan, shellcheck, shfmt
 ```
-
-Coverage: `php artisan test --coverage` (needs the PCOV or Xdebug extension).
+Run the first two one after the other: they share the test database.
 
 ## Deploy
-Not deployed yet. The deploy scaffolding from local-deploy is in place
-(`deploy.example.env`, `scripts/deploy.sh`, health check at `/up`), but the
-container setup (Dockerfile, server `compose.yml` with MySQL) is still to do.
+The server builds the image from its own clone in `~/apps/hello-laravel` and runs it
+from `~/docker/hello-laravel`. The one-time server setup is in the **local-deploy**
+skill; the files to copy are in `deploy/`. The app uses port 8012.
 
-One-time server setup, once the container setup exists:
-1. On the server: clone the repo (read-only deploy key) into `~/apps/hello-laravel`.
-2. Create `~/stacks/hello-laravel/` with `compose.yml` (building from
-   `../../apps/hello-laravel`) and `.env` holding the app secrets.
-3. On your Mac: `cp deploy.example.env deploy.local.env` and fill it in
-   (`deploy.local.env` is gitignored).
+On the Mac, once: `cp deploy.example.env deploy.local.env` and fill it in (gitignored).
 
-Deploy and roll back:
 ```bash
 git push origin main
-scripts/deploy.sh               # deploys DEPLOY_REF (main)
-scripts/deploy.sh <last-good-sha>   # rollback; find the sha in ~/stacks/hello-laravel/DEPLOYS.log
+scripts/deploy.sh                   # deploys DEPLOY_REF (main)
+scripts/deploy.sh <last-good-sha>   # rollback; find the sha in ~/docker/hello-laravel/DEPLOYS.log
 ```
-If a bad deploy ran migrations, restore the matching backup from
-`~/stacks/hello-laravel/backups/` (the restore command gets documented here
-together with `DEPLOY_BACKUP_CMD`).
+Each deploy backs the database up to `~/docker/hello-laravel/backups/` first. If a bad
+deploy ran migrations, restore that backup as described in local-deploy → Rollback.
