@@ -35,7 +35,7 @@ ssh "$DEPLOY_SSH" bash -s <<REMOTE || RESULT=FAILED
 {
 set -euo pipefail
 cd ~/$DEPLOY_APP_DIR && git fetch -q origin && git checkout -q --detach $SHA
-cd ~/$DEPLOY_STACK_DIR && mkdir -p backups
+cd ~/$DEPLOY_STACK_DIR && mkdir -p -m 700 backups
 ${DEPLOY_DB_SERVICE:+docker compose up -d --wait --no-recreate $DEPLOY_DB_SERVICE}
 ${DEPLOY_BACKUP_CMD:+( $DEPLOY_BACKUP_CMD ) | gzip > backups/\$(date +%Y%m%d-%H%M%S)-$SHORT.sql.gz}
 docker compose up -d --build

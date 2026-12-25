@@ -38,7 +38,8 @@ RUN cp .env.example .env && php artisan key:generate --quiet
 CMD ["php", "artisan", "test"]
 
 FROM base AS prod
-ENV APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr
+# XDG_CONFIG_HOME: artisan tinker needs a folder www-data can write to.
+ENV APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr XDG_CONFIG_HOME=/tmp
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" && a2enmod rewrite
 COPY docker/php.ini $PHP_INI_DIR/conf.d/app.ini
 COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
