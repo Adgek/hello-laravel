@@ -6,16 +6,17 @@
 A Laravel hello-world app whose home page says "Hello, world". It exists to
 prove the ai-workflow-skills conventions work end to end.
 
-- Stack: Laravel 13 + Livewire 4 (Livewire starter kit) + Pest; SQLite locally and in tests (MySQL planned for the server)
+- Stack: Laravel 13 + Livewire 4 (Livewire starter kit) + Pest; MySQL 8.4 everywhere, in Docker
 - Status: pre-launch: deploy `main` (not deployed yet)
 
 ## Commands
 | Task | Command |
 |---|---|
+| Database | `docker compose -f compose.dev.yml up -d --wait` (first: `cp .env.example .env`) |
 | Install | `composer setup` (composer install, `.env`, app key, migrations, `npm install`, `npm run build`) |
 | Run locally | `composer run dev` (or `php artisan serve`) |
 | Test | `php artisan test` |
-| Coverage | `php artisan test --coverage` (needs the PCOV or Xdebug PHP extension) |
+| Coverage | `docker compose -f compose.dev.yml run --rm test php artisan test --coverage` |
 | Lint / format | `pre-commit run --all-files` |
 | Deploy | `scripts/deploy.sh [ref]` (needs `deploy.local.env`) |
 | Rollback | `scripts/deploy.sh <last-good-sha>` (see `DEPLOYS.log` on server) |
@@ -44,11 +45,10 @@ Open the relevant skill before acting; these rules apply even if you don't:
 ## Project-specific notes
 - Laravel's generated `.gitignore` ignores `/AGENTS.md` and `/CLAUDE.md`; those
   two lines were removed so the agent files are committed. Keep it that way.
-- Tests use in-memory SQLite (`phpunit.xml`); local dev uses `database/database.sqlite`
-  (created by `composer setup` / `php artisan migrate`).
+- Tests use the MySQL database `hello_laravel_testing` (`phpunit.xml`); local dev uses `hello_laravel`.
 - The starter kit came with PHPUnit; it was converted to Pest (`pestphp/pest`,
   `pestphp/pest-plugin-laravel`) as `laravel new --pest` would do.
 - Larastan runs at level 7 (`phpstan.neon`, starter-kit default).
 - `composer test` also runs Pint and PHPStan; `php artisan test` runs only the tests.
 - Health check for deploys: Laravel's built-in `/up`.
-- Not yet deployable end to end: there is no Dockerfile or server `compose.yml` yet.
+- Docker files come from local-deploy's Laravel templates; improve them there too.

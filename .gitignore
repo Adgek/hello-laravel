@@ -48,6 +48,7 @@ yarn-error.log
 .env.*
 !.env.example
 deploy.local.env
+app.env
 
 # Logs / local data
 *.log

@@ -1,0 +1,72 @@
+# The stack on the home server. Copy to ~/docker/<app>/docker-compose.yml.
+# Beside it: .env (this file's ${...} values) and app.env (Laravel's settings).
+# The folder name is the project name, so every app gets its own database volume.
+
+x-app: &app
+  build: ${APP_DIR:?set APP_DIR in .env}
+  image: ${COMPOSE_PROJECT_NAME}-app
+  restart: unless-stopped
+  env_file: app.env
+  environment:
+    # The database login is set once, in .env.
+    DB_CONNECTION: mysql
+    DB_HOST: db
+    DB_PORT: 3306
+    DB_DATABASE: ${DB_DATABASE:?set DB_DATABASE in .env}
+    DB_USERNAME: ${DB_USERNAME:?set DB_USERNAME in .env}
+    DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+  volumes:
+    # Uploaded files. Without this they are lost on every deploy.
+    - app-storage:/var/www/html/storage/app
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    ports:
+      # One address only, never 0.0.0.0: Docker ports bypass the server's firewall.
+      - "${BIND_ADDRESS:?set BIND_ADDRESS in .env to the Tailscale address}:${PORT:?set PORT in .env}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/up"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Optional background services: set COMPOSE_PROFILES=worker,scheduler in .env.
+  worker:
+    <<: *app
+    profiles: [worker]
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    # The image stops with SIGWINCH (for Apache); artisan listens for SIGTERM.
+    stop_signal: SIGTERM
+    stop_grace_period: 2m
+
+  scheduler:
+    <<: *app
+    profiles: [scheduler]
+    command: ["php", "artisan", "schedule:work"]
+    stop_signal: SIGTERM
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      # Over TCP on purpose: MySQL's temporary first-boot server only listens on the socket.
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -h 127.0.0.1 -uroot -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  app-storage:
+  db-data:
