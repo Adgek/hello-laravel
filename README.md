@@ -27,7 +27,7 @@ pre-commit run --all-files  # gitleaks, whitespace, Pint, Larastan, shellcheck, 
 Run the first two one after the other: they share the test database.
 
 ## Deploy
-The server builds the image from its own clone in `~/apps/hello-laravel` and runs it
+The server builds the image from its own clone in `~/Claude/hello-laravel` and runs it
 from `~/docker/hello-laravel`. The one-time server setup is in the **local-deploy**
 skill; the files to copy are in `deploy/`. The app uses port 8012.
 

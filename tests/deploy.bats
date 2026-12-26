@@ -108,6 +108,16 @@ server_sha() { git -C "$W/srv/apps/app" rev-parse HEAD; }
   [ ! -f "$W/docker.log" ]
 }
 
+@test "refuses when the server's checkout has uncommitted changes, and keeps them" {
+  # They would end up in the image without being in git.
+  echo edited >"$W/srv/apps/app/work.txt"
+  run scripts/deploy.sh
+  [ "$status" -eq 1 ]
+  [[ $output == *"uncommitted changes"* ]]
+  [ ! -f "$W/docker.log" ]
+  [ "$(cat "$W/srv/apps/app/work.txt")" = "edited" ]
+}
+
 @test "a branch name deploys origin's copy, not local unpushed commits" {
   git commit -q --allow-empty -m local-only
   run scripts/deploy.sh main

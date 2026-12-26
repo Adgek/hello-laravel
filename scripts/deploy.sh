@@ -34,7 +34,13 @@ RESULT=ok
 ssh "$DEPLOY_SSH" bash -s <<REMOTE || RESULT=FAILED
 {
 set -euo pipefail
-cd ~/$DEPLOY_APP_DIR && git fetch -q origin && git checkout -q --detach $SHA
+cd ~/$DEPLOY_APP_DIR
+[[ -z "\$(git status --porcelain)" ]] || {
+  echo "~/$DEPLOY_APP_DIR on the server has uncommitted changes. Commit and push them, or remove them, first:"
+  git status --short
+  exit 1
+}
+git fetch -q origin && git checkout -q --detach $SHA
 cd ~/$DEPLOY_STACK_DIR && mkdir -p -m 700 backups
 ${DEPLOY_DB_SERVICE:+docker compose up -d --wait --no-recreate $DEPLOY_DB_SERVICE}
 ${DEPLOY_BACKUP_CMD:+( $DEPLOY_BACKUP_CMD ) | gzip > backups/\$(date +%Y%m%d-%H%M%S)-$SHORT.sql.gz}
